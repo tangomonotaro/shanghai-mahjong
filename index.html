@@ -46,7 +46,10 @@
       .app {
         max-width: 640px;
         margin: 0 auto;
-        padding: 12px 12px 20px;
+        /* Keep the top controls clear of the notch / status bar
+           (and of the host chrome) so they are easy to tap on iPhone,
+           including when launched from the home screen as a PWA. */
+        padding: calc(16px + env(safe-area-inset-top, 0px)) 12px 20px;
       }
       .visually-hidden {
         position: absolute; width: 1px; height: 1px; overflow: hidden;
@@ -55,36 +58,41 @@
       button { font-family: inherit; cursor: pointer; touch-action: manipulation; }
       button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
-      /* ---------- top controls ---------- */
-      .topbar { display: flex; gap: 8px; align-items: stretch; }
+      /* ---------- top controls ----------
+         Generous tap targets (60px tall, well-spaced) for thumbs on iPhone. */
+      .topbar { display: flex; gap: 10px; align-items: stretch; }
       .diff {
-        flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+        flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
         background: rgba(0, 0, 0, 0.28); border: 1px solid var(--panel-border);
-        border-radius: 14px; padding: 4px;
+        border-radius: 16px; padding: 5px;
       }
       .diff button {
-        min-height: 48px; border: 0; border-radius: 10px; background: transparent;
-        color: var(--ivory-dim); font-size: 16px; font-weight: 700; line-height: 1.15;
-        padding: 4px 2px;
+        min-height: 60px; border: 0; border-radius: 12px; background: transparent;
+        color: var(--ivory-dim); font-size: 17px; font-weight: 700; line-height: 1.2;
+        padding: 6px 2px; white-space: nowrap;
       }
-      .diff button small { display: block; font-size: 11px; font-weight: 600; opacity: 0.75; }
+      .diff button small { display: block; margin-top: 2px; font-size: 12px; font-weight: 600; opacity: 0.8; }
+      .diff button:active { transform: scale(0.96); background: rgba(255, 252, 240, 0.14); }
       .diff button.active {
         background: linear-gradient(180deg, #f2d492, var(--gold-strong));
         color: #3a2a08; box-shadow: 0 2px 8px rgba(0,0,0,0.35);
       }
+      .diff button.active:active { background: linear-gradient(180deg, #e8c98a, #c99a42); }
       .sound {
-        min-width: 64px; min-height: 48px; border-radius: 14px;
+        flex: 0 0 auto; min-width: 72px; min-height: 60px; border-radius: 16px;
         background: rgba(0, 0, 0, 0.28); border: 1px solid var(--panel-border);
         color: var(--ivory); font-size: 13px; font-weight: 700;
-        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+        padding: 6px 4px;
       }
-      .sound svg { width: 20px; height: 20px; }
-      .sound .sound-state { font-size: 11px; color: var(--gold); }
+      .sound:active { transform: scale(0.96); background: rgba(255, 252, 240, 0.14); }
+      .sound svg { width: 24px; height: 24px; }
+      .sound .sound-state { font-size: 12px; color: var(--gold); }
       .sound[aria-pressed="false"] .sound-state { color: var(--ivory-dim); }
       .sound[aria-pressed="false"] .waves { display: none; }
 
       /* ---------- stats ---------- */
-      .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+      .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
       .stat {
         background: var(--panel); border: 1px solid var(--panel-border);
         border-radius: 12px; padding: 6px 4px 7px; text-align: center;
@@ -220,7 +228,7 @@
         border-radius: 14px; padding: 4px 16px;
       }
       .howto summary {
-        min-height: 44px; display: flex; align-items: center;
+        min-height: 52px; display: flex; align-items: center;
         font-size: 15px; font-weight: 700; cursor: pointer; list-style: none;
       }
       .howto summary::-webkit-details-marker { display: none; }
@@ -255,7 +263,7 @@
       }
       .confirm-buttons button:active { transform: scale(0.97); }
       .confirm-close {
-        position: absolute; top: 6px; right: 6px; width: 40px; height: 40px;
+        position: absolute; top: 4px; right: 4px; width: 48px; height: 48px;
         border: 0; border-radius: 50%; background: transparent;
         font-size: 20px; color: #8a7c5c; line-height: 1;
       }
@@ -301,7 +309,7 @@
       }
       .modal-buttons button:active { transform: scale(0.97); }
       .modal-close {
-        position: absolute; top: 8px; right: 8px; width: 40px; height: 40px;
+        position: absolute; top: 4px; right: 4px; width: 48px; height: 48px;
         border: 0; border-radius: 50%; background: transparent;
         font-size: 20px; color: #8a7c5c; line-height: 1;
       }
@@ -316,8 +324,11 @@
         100% { transform: translateY(112vh) rotate(680deg); opacity: 0.4; }
       }
 
-      @media (max-width: 380px) {
-        .app { padding: 10px 8px 18px; }
+      @media (max-width: 400px) {
+        .app { padding: calc(14px + env(safe-area-inset-top, 0px)) 10px 18px; }
+        .topbar { gap: 8px; }
+        .diff button { font-size: 16px; }
+        .sound { min-width: 66px; }
         .stat .value { font-size: 17px; }
         .actions button { font-size: 13px; }
       }
