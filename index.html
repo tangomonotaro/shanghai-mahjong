@@ -1,0 +1,1263 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0a3328" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="上海" />
+    <title>上海 麻雀牌ゲーム</title>
+    <style>
+      :root {
+        --felt-1: #17614a;
+        --felt-2: #0d4534;
+        --felt-3: #072a20;
+        --panel: rgba(255, 252, 240, 0.08);
+        --panel-border: rgba(232, 201, 138, 0.28);
+        --ivory: #fffaf0;
+        --ivory-dim: #d8e4dc;
+        --gold: #e8c98a;
+        --gold-strong: #d9a94e;
+        --red: #c0392b;
+        --ink: #22302a;
+      }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        min-height: 100dvh;
+        font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+        color: var(--ivory);
+        background:
+          radial-gradient(ellipse 120% 70% at 50% -10%, rgba(64, 160, 120, 0.35), transparent 60%),
+          radial-gradient(ellipse 90% 60% at 50% 115%, rgba(0, 0, 0, 0.45), transparent 65%),
+          linear-gradient(180deg, var(--felt-2), var(--felt-3));
+        touch-action: manipulation;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      .app {
+        max-width: 640px;
+        margin: 0 auto;
+        padding: 12px 12px 20px;
+      }
+      .visually-hidden {
+        position: absolute; width: 1px; height: 1px; overflow: hidden;
+        clip: rect(0 0 0 0); white-space: nowrap;
+      }
+      button { font-family: inherit; cursor: pointer; touch-action: manipulation; }
+      button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+      /* ---------- top controls ---------- */
+      .topbar { display: flex; gap: 8px; align-items: stretch; }
+      .diff {
+        flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+        background: rgba(0, 0, 0, 0.28); border: 1px solid var(--panel-border);
+        border-radius: 14px; padding: 4px;
+      }
+      .diff button {
+        min-height: 48px; border: 0; border-radius: 10px; background: transparent;
+        color: var(--ivory-dim); font-size: 16px; font-weight: 700; line-height: 1.15;
+        padding: 4px 2px;
+      }
+      .diff button small { display: block; font-size: 11px; font-weight: 600; opacity: 0.75; }
+      .diff button.active {
+        background: linear-gradient(180deg, #f2d492, var(--gold-strong));
+        color: #3a2a08; box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+      }
+      .sound {
+        min-width: 64px; min-height: 48px; border-radius: 14px;
+        background: rgba(0, 0, 0, 0.28); border: 1px solid var(--panel-border);
+        color: var(--ivory); font-size: 13px; font-weight: 700;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+      }
+      .sound svg { width: 20px; height: 20px; }
+      .sound .sound-state { font-size: 11px; color: var(--gold); }
+      .sound[aria-pressed="false"] .sound-state { color: var(--ivory-dim); }
+      .sound[aria-pressed="false"] .waves { display: none; }
+
+      /* ---------- stats ---------- */
+      .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+      .stat {
+        background: var(--panel); border: 1px solid var(--panel-border);
+        border-radius: 12px; padding: 6px 4px 7px; text-align: center;
+      }
+      .stat .label { display: block; font-size: 11px; font-weight: 700; color: var(--ivory-dim); letter-spacing: 0.06em; }
+      .stat .value { display: block; font-size: 19px; font-weight: 800; line-height: 1.25; font-variant-numeric: tabular-nums; }
+      .stat .value small { font-size: 12px; font-weight: 700; color: var(--ivory-dim); }
+      .stat .value.alert { color: #ffb3a3; }
+      .progress {
+        height: 6px; border-radius: 3px; margin-top: 10px;
+        background: rgba(0, 0, 0, 0.35); overflow: hidden;
+      }
+      .progress-fill {
+        height: 100%; width: 0%; border-radius: 3px;
+        background: linear-gradient(90deg, var(--gold-strong), #f2d492);
+        transition: width 0.35s ease;
+      }
+      .status {
+        min-height: 26px; margin: 8px 2px 8px; text-align: center;
+        font-size: 15px; font-weight: 600; color: var(--ivory);
+      }
+
+      /* ---------- board ---------- */
+      .frame {
+        background: linear-gradient(150deg, #7a4a28, #5b3419 45%, #6e4222 70%, #4a2a12);
+        border-radius: 20px; padding: 9px;
+        box-shadow: 0 14px 34px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,220,170,0.45), inset 0 -2px 5px rgba(0,0,0,0.5);
+      }
+      .felt {
+        background:
+          radial-gradient(ellipse 90% 80% at 50% 42%, rgba(96, 196, 152, 0.30), transparent 70%),
+          radial-gradient(rgba(255,255,255,0.045) 1px, transparent 1.4px),
+          linear-gradient(180deg, var(--felt-1), var(--felt-2));
+        background-size: auto, 7px 7px, auto;
+        border-radius: 13px;
+        box-shadow: inset 0 3px 14px rgba(0,0,0,0.55), inset 0 0 0 1px rgba(0,0,0,0.35);
+        padding: 18px 10px 10px 18px;
+      }
+      .board { position: relative; width: 100%; container-type: inline-size; }
+
+      .tile {
+        position: absolute; margin: 0; padding: 0; border: 1px solid #c9b98f;
+        border-radius: 7px;
+        background: linear-gradient(148deg, #fffef8 0%, #faf2dc 52%, #ecdfc0 100%);
+        box-shadow:
+          inset 0 1px 0 #ffffff,
+          inset -2px -3px 0 rgba(183, 166, 126, 0.55),
+          0 3px 0 #a9956d,
+          3px 6px 7px rgba(0, 0, 0, 0.42);
+        color: var(--ink);
+        transform: translate(var(--dx, 0px), var(--dy, 0px));
+        transition: transform 0.16s ease, opacity 0.24s ease, filter 0.16s ease;
+        font-family: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", serif;
+      }
+      .tile.blocked { filter: brightness(0.84) saturate(0.82); }
+      .tile[role="button"] { cursor: pointer; }
+      .tile:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+      .tile.free { filter: brightness(1.02); }
+      @media (hover: hover) {
+        .tile.free:hover { transform: translate(var(--dx, 0px), calc(var(--dy, 0px) - 3px)); filter: brightness(1.07); }
+      }
+      .tile.selected {
+        transform: translate(var(--dx, 0px), calc(var(--dy, 0px) - 5px)) scale(1.05);
+        outline: 3px solid var(--gold-strong); outline-offset: -1px;
+        background: linear-gradient(148deg, #fffbe9, #fbeec4 55%, #f3dd9f);
+        box-shadow:
+          inset 0 1px 0 #ffffff,
+          0 4px 0 #a98a4e,
+          0 0 0 2px rgba(217, 169, 78, 0.45),
+          0 10px 16px rgba(0,0,0,0.45);
+        filter: none;
+      }
+      .tile.hint { animation: hintPulse 0.55s ease-in-out infinite alternate; }
+      @keyframes hintPulse {
+        from { outline: 3px solid rgba(217,169,78,0.35); outline-offset: 0; transform: translate(var(--dx,0px), var(--dy,0px)); }
+        to   { outline: 3px solid var(--gold-strong); outline-offset: 2px; transform: translate(var(--dx,0px), calc(var(--dy,0px) - 5px)) scale(1.05); }
+      }
+      .tile.removing { opacity: 0; transform: translate(var(--dx,0px), calc(var(--dy,0px) - 8px)) scale(0.72); pointer-events: none; }
+      .tile.removed { display: none; }
+      .tile.shake { animation: shake 0.32s ease; }
+      @keyframes shake {
+        0%, 100% { transform: translate(var(--dx,0px), var(--dy,0px)); }
+        25% { transform: translate(calc(var(--dx,0px) - 3px), var(--dy,0px)); }
+        55% { transform: translate(calc(var(--dx,0px) + 3px), var(--dy,0px)); }
+        80% { transform: translate(calc(var(--dx,0px) - 2px), var(--dy,0px)); }
+      }
+      .tile .face {
+        position: absolute; inset: 0;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        line-height: 1.04; pointer-events: none;
+      }
+      .tile .num { font-size: 5.4vw; font-size: 5.4cqw; font-weight: 700; }
+      .tile .suit { font-size: 4.6vw; font-size: 4.6cqw; font-weight: 700; }
+      .tile .honor { font-size: 7.4vw; font-size: 7.4cqw; font-weight: 700; }
+      .tile .corner {
+        position: absolute; top: 2px; left: 4px; pointer-events: none;
+        font-family: -apple-system, "Hiragino Sans", sans-serif;
+        font-size: 2.5vw; font-size: 2.5cqw; font-weight: 800; color: #8a7c5c;
+      }
+      .suit-man .num { color: #27436e; }
+      .suit-man .suit { color: var(--red); }
+      .suit-pin .num { color: #1d5fa8; }
+      .suit-pin .suit { color: #27436e; }
+      .suit-sou .num { color: #1e7a3c; }
+      .suit-sou .suit { color: #14532d; }
+      .suit-wind .honor { color: #22302a; }
+      .dragon-chun .honor { color: var(--red); }
+      .dragon-hatsu .honor { color: #1e7a3c; }
+      .dragon-haku .honor {
+        color: #1d5fa8; border: 2px solid #1d5fa8; border-radius: 4px;
+        padding: 0 0.08em; box-shadow: inset 0 0 0 2px #faf2dc, inset 0 0 0 3.5px #1d5fa8;
+      }
+
+      /* ---------- actions ---------- */
+      .actions { display: grid; grid-template-columns: 1fr 1.1fr 1.2fr 1.45fr; gap: 8px; margin-top: 12px; }
+      .actions button {
+        min-height: 56px; border-radius: 14px; border: 1px solid var(--panel-border);
+        background: linear-gradient(180deg, rgba(255,252,240,0.14), rgba(255,252,240,0.06));
+        color: var(--ivory); font-size: 14px; font-weight: 700; white-space: nowrap;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      }
+      .actions button svg { width: 21px; height: 21px; stroke: var(--gold); }
+      .actions button:active { transform: scale(0.96); }
+      .actions button:disabled { opacity: 0.38; box-shadow: none; }
+      .actions button.attention { animation: attention 0.6s ease-in-out 3 alternate; }
+      @keyframes attention {
+        from { border-color: var(--panel-border); }
+        to { border-color: var(--gold-strong); background: rgba(217,169,78,0.30); }
+      }
+
+      /* ---------- how to ---------- */
+      .howto {
+        margin-top: 14px; background: var(--panel); border: 1px solid var(--panel-border);
+        border-radius: 14px; padding: 4px 16px;
+      }
+      .howto summary {
+        min-height: 44px; display: flex; align-items: center;
+        font-size: 15px; font-weight: 700; cursor: pointer; list-style: none;
+      }
+      .howto summary::-webkit-details-marker { display: none; }
+      .howto summary::after { content: "＋"; margin-left: auto; color: var(--gold); font-weight: 800; }
+      .howto[open] summary::after { content: "－"; }
+      .howto ul { margin: 0 0 14px; padding-left: 1.25em; font-size: 14px; line-height: 1.75; color: var(--ivory-dim); }
+      .howto li::marker { color: var(--gold); }
+      .howto b { color: var(--ivory); }
+
+      /* ---------- inline confirmation (below the board, never over tiles) ---------- */
+      .confirm {
+        position: relative; margin-top: 12px;
+        background: linear-gradient(180deg, #fffdf4, #f6ecd2);
+        color: var(--ink); border: 1px solid #cbbd97; border-radius: 16px;
+        padding: 16px 16px 14px;
+        box-shadow: 0 10px 26px rgba(0,0,0,0.4);
+        animation: modalIn 0.24s cubic-bezier(0.2, 1.4, 0.4, 1);
+      }
+      .confirm[hidden] { display: none; }
+      .confirm h2 { margin: 0 36px 6px 0; font-size: 20px; letter-spacing: 0.03em; }
+      .confirm .confirm-body { font-size: 15px; line-height: 1.65; color: #46554d; margin: 0; }
+      .confirm-buttons { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 14px; }
+      .confirm-buttons button {
+        flex: 1 1 140px; min-height: 52px; border-radius: 14px;
+        font-size: 16px; font-weight: 800;
+        border: 1px solid #cbbd97; background: #fffdf4; color: var(--ink);
+      }
+      .confirm-buttons button.primary {
+        border: 0; color: #fffaf0;
+        background: linear-gradient(180deg, #1d7a5a, #12573f);
+        box-shadow: 0 6px 16px rgba(18, 87, 63, 0.35);
+      }
+      .confirm-buttons button:active { transform: scale(0.97); }
+      .confirm-close {
+        position: absolute; top: 6px; right: 6px; width: 40px; height: 40px;
+        border: 0; border-radius: 50%; background: transparent;
+        font-size: 20px; color: #8a7c5c; line-height: 1;
+      }
+
+      /* ---------- modal / confetti ---------- */
+      .overlay {
+        position: fixed; inset: 0; z-index: 50;
+        background: rgba(4, 24, 18, 0.66); backdrop-filter: blur(3px);
+        display: flex; align-items: center; justify-content: center; padding: 20px;
+      }
+      .overlay[hidden] { display: none; }
+      .modal {
+        position: relative; width: 100%; max-width: 400px;
+        background: linear-gradient(180deg, #fffdf4, #f6ecd2);
+        color: var(--ink); border-radius: 20px; padding: 26px 22px 20px;
+        box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+        text-align: center;
+        animation: modalIn 0.28s cubic-bezier(0.2, 1.4, 0.4, 1);
+      }
+      @keyframes modalIn { from { transform: scale(0.88) translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+      .modal h2 { margin: 0 0 8px; font-size: 26px; letter-spacing: 0.04em; }
+      .modal .modal-body { font-size: 15px; line-height: 1.7; color: #46554d; margin: 0 0 6px; }
+      .modal .clear-stats {
+        display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0 4px;
+      }
+      .modal .clear-stats div { background: rgba(23, 97, 74, 0.09); border-radius: 12px; padding: 8px 2px; }
+      .modal .clear-stats .label { display: block; font-size: 11px; font-weight: 700; color: #6b7a70; }
+      .modal .clear-stats .value { display: block; font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; }
+      .modal .new-best {
+        display: inline-block; margin-top: 10px; padding: 3px 14px; border-radius: 999px;
+        background: linear-gradient(180deg, #f2d492, var(--gold-strong)); color: #3a2a08;
+        font-size: 13px; font-weight: 800;
+      }
+      .modal-buttons { display: flex; flex-direction: column; gap: 9px; margin-top: 18px; }
+      .modal-buttons button {
+        min-height: 52px; border-radius: 14px; font-size: 16px; font-weight: 800;
+        border: 1px solid #cbbd97; background: #fffdf4; color: var(--ink);
+      }
+      .modal-buttons button.primary {
+        border: 0; color: #fffaf0;
+        background: linear-gradient(180deg, #1d7a5a, #12573f);
+        box-shadow: 0 6px 16px rgba(18, 87, 63, 0.4);
+      }
+      .modal-buttons button:active { transform: scale(0.97); }
+      .modal-close {
+        position: absolute; top: 8px; right: 8px; width: 40px; height: 40px;
+        border: 0; border-radius: 50%; background: transparent;
+        font-size: 20px; color: #8a7c5c; line-height: 1;
+      }
+      #confetti { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
+      .confetti-piece {
+        position: absolute; top: -24px; border-radius: 2px; opacity: 0;
+        animation-name: confettiFall; animation-timing-function: linear; animation-fill-mode: forwards;
+      }
+      @keyframes confettiFall {
+        0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+        85% { opacity: 1; }
+        100% { transform: translateY(112vh) rotate(680deg); opacity: 0.4; }
+      }
+
+      @media (max-width: 380px) {
+        .app { padding: 10px 8px 18px; }
+        .stat .value { font-size: 17px; }
+        .actions button { font-size: 13px; }
+      }
+      @media (orientation: landscape) and (max-height: 520px) {
+        .frame { max-width: min(560px, calc(100dvh - 24px)); margin-inline: auto; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .tile, .progress-fill { transition: none; }
+        .tile.hint, .tile.shake, .actions button.attention, .modal, .confirm { animation: none; }
+        .tile.hint { outline: 3px solid var(--gold-strong); outline-offset: 2px; }
+      }
+    </style>
+  </head>
+  <body>
+    <h1 class="visually-hidden">上海 麻雀牌ゲーム</h1>
+    <main class="app">
+      <div class="topbar">
+        <div class="diff" role="group" aria-label="難易度">
+          <button type="button" data-diff="easy">かんたん<small>56枚</small></button>
+          <button type="button" data-diff="normal">ふつう<small>80枚</small></button>
+          <button type="button" data-diff="hard">むずかしい<small>108枚</small></button>
+        </div>
+        <button type="button" class="sound" id="soundBtn" aria-pressed="true" aria-label="音のオン・オフ">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"></path>
+            <path class="waves" d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+            <path class="waves" d="M18.4 5.6a9 9 0 0 1 0 12.8"></path>
+          </svg>
+          <span class="sound-state" id="soundState">音オン</span>
+        </button>
+      </div>
+
+      <div class="stats" aria-label="ゲームの状態">
+        <div class="stat"><span class="label">残り</span><span class="value"><span id="remain">56</span><small> 枚</small></span></div>
+        <div class="stat"><span class="label">時間</span><span class="value" id="timer">0:00</span></div>
+        <div class="stat"><span class="label">取れる組</span><span class="value" id="movesAvailable">0<small> 組</small></span></div>
+        <div class="stat"><span class="label">ベスト</span><span class="value" id="best">--:--</span></div>
+      </div>
+      <div class="progress" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
+
+      <p class="status" id="status" aria-live="polite">明るい牌から、同じ絵柄を2枚タップしてください。</p>
+
+      <div class="frame">
+        <div class="felt">
+          <div class="board" id="board" aria-label="麻雀牌の盤面"></div>
+        </div>
+      </div>
+
+      <div class="confirm" id="confirmPanel" hidden role="alertdialog" aria-labelledby="confirmTitle" aria-describedby="confirmBody">
+        <button type="button" class="confirm-close" id="confirmClose" aria-label="閉じる">✕</button>
+        <h2 id="confirmTitle"></h2>
+        <div class="confirm-body" id="confirmBody"></div>
+        <div class="confirm-buttons" id="confirmButtons"></div>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="hintBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 18h6M10 21h4"></path>
+            <path d="M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1.2-1.1 2.1h-4.8c-.1-.9-.4-1.6-1.1-2.1A6 6 0 0 1 12 3z"></path>
+          </svg>
+          ヒント
+        </button>
+        <button type="button" id="undoBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 14 4 9l5-5"></path>
+            <path d="M4 9h9a7 7 0 0 1 0 14h-3"></path>
+          </svg>
+          元に戻す
+        </button>
+        <button type="button" id="shuffleBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"></path>
+          </svg>
+          シャッフル
+        </button>
+        <button type="button" id="newBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"></path>
+          </svg>
+          新しいゲーム
+        </button>
+      </div>
+
+      <details class="howto">
+        <summary>遊び方</summary>
+        <ul>
+          <li><b>同じ絵柄の牌を2枚</b>タップすると消えます。すべて消せばクリアです。</li>
+          <li>取れるのは<b>明るく表示された牌</b>だけです。上に牌が重なっておらず、左か右のどちらかが空いている牌が取れます。</li>
+          <li>配置は<b>必ず解ける形</b>で生成されます。選び方で手詰まりになったら「元に戻す」か「シャッフル」を使ってください。シャッフル後も解ける配置になります。</li>
+          <li>難易度は、かんたん56枚・ふつう80枚・むずかしい108枚です。</li>
+          <li>途中経過とベスト記録はこの端末に保存されるので、閉じても続きから遊べます。</li>
+        </ul>
+      </details>
+    </main>
+
+    <div class="overlay" id="overlay" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <button type="button" class="modal-close" id="modalClose" aria-label="閉じる">✕</button>
+        <h2 id="modalTitle"></h2>
+        <div id="modalBody"></div>
+        <div class="modal-buttons" id="modalButtons"></div>
+      </div>
+    </div>
+    <div id="confetti" aria-hidden="true"></div>
+
+    <script>
+      "use strict";
+
+      /* ================= faces ================= */
+      var KANJI_NUM = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
+      var FACES = {};
+      var FACES_BY_SUIT = { man: [], pin: [], sou: [], wind: [], dragon: [] };
+      function addFace(id, suit, label, main, sub, corner, cls) {
+        var f = { id: id, suit: suit, label: label, main: main, sub: sub, corner: corner, cls: cls };
+        FACES[id] = f;
+        FACES_BY_SUIT[suit].push(f);
+      }
+      (function buildFaces() {
+        var suits = [
+          { key: "man", kanji: "萬", cls: "suit-man" },
+          { key: "pin", kanji: "筒", cls: "suit-pin" },
+          { key: "sou", kanji: "索", cls: "suit-sou" }
+        ];
+        suits.forEach(function (s) {
+          for (var n = 1; n <= 9; n++) {
+            addFace(s.key + n, s.key, KANJI_NUM[n] + s.kanji, KANJI_NUM[n], s.kanji, String(n), s.cls);
+          }
+        });
+        ["東", "南", "西", "北"].forEach(function (k, i) {
+          addFace("wind" + i, "wind", k, k, null, null, "suit-wind");
+        });
+        addFace("dragon-haku", "dragon", "白", "白", null, null, "dragon-haku");
+        addFace("dragon-hatsu", "dragon", "發", "發", null, null, "dragon-hatsu");
+        addFace("dragon-chun", "dragon", "中", "中", null, null, "dragon-chun");
+      })();
+
+      /* ================= layouts =================
+         Tile footprint is 2x2 grid units at (gx, gy), layer z.
+         A tile is free when nothing above overlaps it and its
+         left or right side (same layer) is open. */
+      function buildLayout(diff) {
+        var positions = [];
+        var id = 0;
+        function add(gx, gy, z) { positions.push({ id: id++, gx: gx, gy: gy, z: z }); }
+        function layerRect(gxFrom, gxTo, gyFrom, gyTo, z, cutCorners) {
+          for (var gy = gyFrom; gy <= gyTo; gy += 2) {
+            for (var gx = gxFrom; gx <= gxTo; gx += 2) {
+              if (cutCorners && (gx === gxFrom || gx === gxTo) && (gy === gyFrom || gy === gyTo)) continue;
+              add(gx, gy, z);
+            }
+          }
+        }
+        if (diff === "easy") {
+          layerRect(0, 14, 0, 10, 0, true);   // 44
+          layerRect(5, 9, 2, 8, 1, false);    // 12  -> 56
+        } else if (diff === "normal") {
+          layerRect(0, 18, 0, 12, 0, true);   // 66
+          layerRect(5, 13, 5, 7, 1, false);   // 10
+          layerRect(8, 10, 5, 7, 2, false);   // 4   -> 80
+        } else {
+          layerRect(0, 20, 0, 14, 0, true);   // 84
+          layerRect(5, 15, 5, 9, 1, false);   // 18
+          layerRect(8, 12, 6, 8, 2, false);   // 6   -> 108
+        }
+        return positions;
+      }
+
+      var DIFFS = {
+        easy:   { label: "かんたん",   quota: { man: 4, pin: 3, sou: 3, wind: 2, dragon: 2 } },
+        normal: { label: "ふつう",     quota: { man: 5, pin: 5, sou: 5, wind: 3, dragon: 2 } },
+        hard:   { label: "むずかしい", quota: { man: 7, pin: 7, sou: 7, wind: 3, dragon: 3 } }
+      };
+
+      function shuffleArray(arr) {
+        for (var i = arr.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+        }
+        return arr;
+      }
+
+      /* ================= rules ================= */
+      // list: alive tile-like objects {id,gx,gy,z}. Returns Map id -> {free, covered}
+      function computeFree(list) {
+        var info = new Map();
+        list.forEach(function (t) {
+          var covered = false, left = false, right = false;
+          for (var i = 0; i < list.length; i++) {
+            var o = list[i];
+            if (o.id === t.id) continue;
+            var yOverlap = Math.abs(o.gy - t.gy) < 2;
+            if (!yOverlap) continue;
+            if (o.z > t.z && Math.abs(o.gx - t.gx) < 2) covered = true;
+            if (o.z === t.z && o.gx + 2 === t.gx) left = true;
+            if (o.z === t.z && o.gx === t.gx + 2) right = true;
+          }
+          info.set(t.id, { free: !covered && (!left || !right), covered: covered });
+        });
+        return info;
+      }
+
+      function availablePairs(aliveTiles, freeInfo) {
+        var byFace = {};
+        aliveTiles.forEach(function (t) {
+          if (freeInfo.get(t.id).free) {
+            (byFace[t.faceId] = byFace[t.faceId] || []).push(t.id);
+          }
+        });
+        var pairs = [];
+        Object.keys(byFace).forEach(function (faceId) {
+          var ids = byFace[faceId];
+          for (var i = 0; i < ids.length; i++) {
+            for (var j = i + 1; j < ids.length; j++) pairs.push([ids[i], ids[j]]);
+          }
+        });
+        return pairs;
+      }
+
+      /* Solvable assignment: simulate removing pairs of free tiles and give
+         each removed pair the same face. Replaying that order always clears
+         the board, so the layout is guaranteed solvable. */
+      function assignFaces(positions, pairPool, minInitialMoves) {
+        for (var attempt = 0; attempt < 160; attempt++) {
+          var pool = shuffleArray(pairPool.slice());
+          var alive = new Map();
+          positions.forEach(function (p) { alive.set(p.id, p); });
+          var faceMap = new Map();
+          var poolIndex = 0;
+          var ok = true;
+          while (alive.size > 0) {
+            var list = Array.from(alive.values());
+            var info = computeFree(list);
+            var free = list.filter(function (t) { return info.get(t.id).free; });
+            if (free.length < 2) { ok = false; break; }
+            var pick = function () {
+              var total = 0;
+              free.forEach(function (t) { total += 1 + t.z * 3; });
+              var r = Math.random() * total;
+              for (var i = 0; i < free.length; i++) {
+                r -= 1 + free[i].z * 3;
+                if (r <= 0) return free[i];
+              }
+              return free[free.length - 1];
+            };
+            var a = pick(), b = pick(), guard = 0;
+            while (b.id === a.id && guard++ < 24) b = pick();
+            if (b.id === a.id) {
+              b = free.filter(function (t) { return t.id !== a.id; })[0];
+            }
+            faceMap.set(a.id, pool[poolIndex]);
+            faceMap.set(b.id, pool[poolIndex]);
+            poolIndex++;
+            alive.delete(a.id);
+            alive.delete(b.id);
+          }
+          if (!ok) continue;
+          if (minInitialMoves > 1 && attempt < 60) {
+            var tiles = positions.map(function (p) {
+              return { id: p.id, gx: p.gx, gy: p.gy, z: p.z, faceId: faceMap.get(p.id) };
+            });
+            var moves = availablePairs(tiles, computeFree(tiles)).length;
+            if (moves < minInitialMoves) continue;
+          }
+          return faceMap;
+        }
+        return null;
+      }
+
+      function pickPairPool(diff) {
+        var quota = DIFFS[diff].quota;
+        var pool = [];
+        Object.keys(quota).forEach(function (suit) {
+          var faces = shuffleArray(FACES_BY_SUIT[suit].slice()).slice(0, quota[suit]);
+          faces.forEach(function (f) { pool.push(f.id, f.id); }); // 4 copies = 2 pairs
+        });
+        return pool;
+      }
+
+      /* ================= state ================= */
+      var SAVE_KEY = "shanghai-save-v1";
+      var BEST_KEY = "shanghai-best-v1";
+      var state = {
+        diff: "easy",
+        tiles: [],
+        selectedId: null,
+        undoStack: [],
+        moves: 0,
+        hints: 0,
+        shuffles: 0,
+        elapsed: 0,
+        started: false,
+        finished: false,
+        sound: true
+      };
+      var best = {};
+      var animating = false;
+      var hintTimer = null;
+      var overlayOpen = false;
+
+      var els = {};
+      ["board", "status", "remain", "timer", "movesAvailable", "best", "progressFill",
+       "hintBtn", "undoBtn", "shuffleBtn", "newBtn", "soundBtn", "soundState",
+       "overlay", "modalTitle", "modalBody", "modalButtons", "modalClose", "confetti",
+       "confirmPanel", "confirmTitle", "confirmBody", "confirmButtons", "confirmClose"
+      ].forEach(function (id) { els[id] = document.getElementById(id); });
+      var diffButtons = Array.from(document.querySelectorAll(".diff button"));
+
+      function aliveTiles() { return state.tiles.filter(function (t) { return !t.removed; }); }
+      function tileById(id) { return state.tiles.find(function (t) { return t.id === id; }); }
+      function tileEl(id) { return els.board.querySelector('[data-id="' + id + '"]'); }
+
+      /* ================= sound ================= */
+      var audioCtx = null;
+      function ensureAudio() {
+        if (!state.sound) return;
+        try {
+          if (!audioCtx) {
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
+          }
+          if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+        } catch (e) { /* sound is optional */ }
+      }
+      function tone(freq, offset, dur, type, vol) {
+        if (!state.sound || !audioCtx) return;
+        var t0 = audioCtx.currentTime + (offset || 0);
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        osc.type = type || "sine";
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(vol || 0.14, t0);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.02);
+      }
+      var sounds = {
+        select: function () { tone(660, 0, 0.09, "sine", 0.10); },
+        deselect: function () { tone(440, 0, 0.09, "sine", 0.08); },
+        match: function () { tone(784, 0, 0.14, "sine", 0.14); tone(1175, 0.07, 0.22, "sine", 0.14); },
+        blocked: function () { tone(196, 0, 0.14, "square", 0.05); },
+        hint: function () { tone(1047, 0, 0.16, "sine", 0.12); },
+        undo: function () { tone(523, 0, 0.1, "sine", 0.1); tone(392, 0.08, 0.14, "sine", 0.1); },
+        shuffle: function () { [523, 659, 784].forEach(function (f, i) { tone(f, i * 0.07, 0.14, "triangle", 0.13); }); },
+        deadlock: function () { tone(330, 0, 0.2, "sine", 0.11); tone(262, 0.16, 0.3, "sine", 0.11); },
+        clear: function () {
+          [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, i * 0.11, 0.34, "triangle", 0.15); });
+        }
+      };
+
+      /* ================= persistence ================= */
+      function save() {
+        try {
+          localStorage.setItem(SAVE_KEY, JSON.stringify({
+            diff: state.diff,
+            tiles: state.tiles.map(function (t) {
+              return { id: t.id, gx: t.gx, gy: t.gy, z: t.z, faceId: t.faceId, removed: t.removed };
+            }),
+            undoStack: state.undoStack,
+            moves: state.moves, hints: state.hints, shuffles: state.shuffles,
+            elapsed: state.elapsed, started: state.started, finished: state.finished,
+            sound: state.sound
+          }));
+        } catch (e) { /* storage unavailable: play without resume */ }
+      }
+      function saveBest() {
+        try { localStorage.setItem(BEST_KEY, JSON.stringify(best)); } catch (e) {}
+      }
+      function loadBest() {
+        try {
+          var raw = localStorage.getItem(BEST_KEY);
+          if (raw) best = JSON.parse(raw) || {};
+        } catch (e) { best = {}; }
+      }
+      function loadSave() {
+        try {
+          var raw = localStorage.getItem(SAVE_KEY);
+          if (!raw) return false;
+          var data = JSON.parse(raw);
+          if (!data || !DIFFS[data.diff] || !Array.isArray(data.tiles)) return false;
+          if (data.tiles.length !== buildLayout(data.diff).length) return false;
+          var valid = data.tiles.every(function (t) {
+            return FACES[t.faceId] && isFinite(t.gx) && isFinite(t.gy) && isFinite(t.z);
+          });
+          if (!valid) return false;
+          if (data.finished || data.tiles.every(function (t) { return t.removed; })) {
+            state.diff = data.diff;
+            state.sound = data.sound !== false;
+            return false;
+          }
+          state.diff = data.diff;
+          state.tiles = data.tiles;
+          state.undoStack = Array.isArray(data.undoStack) ? data.undoStack : [];
+          state.moves = data.moves || 0;
+          state.hints = data.hints || 0;
+          state.shuffles = data.shuffles || 0;
+          state.elapsed = data.elapsed || 0;
+          state.started = !!data.started;
+          state.finished = false;
+          state.sound = data.sound !== false;
+          state.selectedId = null;
+          return true;
+        } catch (e) { return false; }
+      }
+
+      /* ================= rendering ================= */
+      function formatTime(sec) {
+        sec = Math.max(0, Math.floor(sec));
+        var m = Math.floor(sec / 60), s = sec % 60;
+        if (m >= 60) {
+          var h = Math.floor(m / 60);
+          return h + ":" + String(m % 60).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+        }
+        return m + ":" + String(s).padStart(2, "0");
+      }
+      function setStatus(text) { els.status.textContent = text; }
+
+      function buildBoard() {
+        var maxGx = 0, maxGy = 0;
+        state.tiles.forEach(function (t) {
+          maxGx = Math.max(maxGx, t.gx + 2);
+          maxGy = Math.max(maxGy, t.gy + 2);
+        });
+        els.board.style.aspectRatio = maxGx + " / " + (maxGy * 1.35);
+        els.board.innerHTML = "";
+        state.tiles.forEach(function (t) {
+          var face = FACES[t.faceId];
+          var btn = document.createElement("div");
+          btn.className = "tile";
+          btn.dataset.id = t.id;
+          btn.style.left = (t.gx / maxGx * 100) + "%";
+          btn.style.top = (t.gy / maxGy * 100) + "%";
+          btn.style.width = (2 / maxGx * 100) + "%";
+          btn.style.height = (2 / maxGy * 100) + "%";
+          btn.style.zIndex = t.z * 1000 + t.gy * 10 + t.gx;
+          btn.style.setProperty("--dx", (-t.z * 3) + "px");
+          btn.style.setProperty("--dy", (-t.z * 4) + "px");
+          var inner = "";
+          if (face.corner) inner += '<span class="corner">' + face.corner + "</span>";
+          if (face.sub) {
+            inner += '<span class="face ' + face.cls + '"><span class="num">' + face.main +
+                     '</span><span class="suit">' + face.sub + "</span></span>";
+          } else {
+            inner += '<span class="face ' + face.cls + '"><span class="honor">' + face.main + "</span></span>";
+          }
+          btn.innerHTML = inner;
+          els.board.appendChild(btn);
+        });
+      }
+
+      function update() {
+        var alive = aliveTiles();
+        var info = computeFree(alive);
+        var pairs = availablePairs(alive, info);
+        state.tiles.forEach(function (t) {
+          var el = tileEl(t.id);
+          if (!el) return;
+          el.classList.toggle("removed", !!t.removed);
+          el.classList.remove("removing");
+          if (t.removed || info.get(t.id).covered) {
+            // A tile with another tile on top is not selectable at all,
+            // so it is not exposed as a control until it is uncovered.
+            el.removeAttribute("role");
+            el.removeAttribute("aria-pressed");
+            el.removeAttribute("aria-label");
+            el.setAttribute("aria-hidden", "true");
+            el.tabIndex = -1;
+            el.classList.remove("free", "selected");
+            el.classList.add("blocked");
+          } else {
+            var free = info.get(t.id).free;
+            el.setAttribute("role", "button");
+            el.removeAttribute("aria-hidden");
+            el.tabIndex = 0;
+            el.classList.toggle("free", free);
+            el.classList.toggle("blocked", !free);
+            el.classList.toggle("selected", state.selectedId === t.id);
+            el.setAttribute("aria-pressed", state.selectedId === t.id ? "true" : "false");
+            el.setAttribute("aria-label",
+              FACES[t.faceId].label + (free ? "、取れます" : "、今は取れません"));
+          }
+        });
+        els.remain.textContent = alive.length;
+        els.movesAvailable.innerHTML = pairs.length + "<small> 組</small>";
+        els.movesAvailable.classList.toggle("alert", alive.length > 0 && pairs.length === 0);
+        els.timer.textContent = formatTime(state.elapsed);
+        els.best.textContent = best[state.diff] ? formatTime(best[state.diff]) : "--:--";
+        var total = state.tiles.length;
+        els.progressFill.style.width = (total ? (total - alive.length) / total * 100 : 0) + "%";
+        els.undoBtn.disabled = state.undoStack.length === 0 || animating;
+        diffButtons.forEach(function (b) {
+          b.classList.toggle("active", b.dataset.diff === state.diff);
+          b.setAttribute("aria-pressed", b.dataset.diff === state.diff ? "true" : "false");
+        });
+        els.soundBtn.setAttribute("aria-pressed", state.sound ? "true" : "false");
+        els.soundState.textContent = state.sound ? "音オン" : "音オフ";
+        return { alive: alive, info: info, pairs: pairs };
+      }
+
+      /* ================= game flow ================= */
+      function newGame(diff) {
+        state.diff = diff;
+        var positions = buildLayout(diff);
+        var faceMap = assignFaces(positions, pickPairPool(diff), 4);
+        state.tiles = positions.map(function (p) {
+          return { id: p.id, gx: p.gx, gy: p.gy, z: p.z, faceId: faceMap.get(p.id), removed: false };
+        });
+        state.selectedId = null;
+        state.undoStack = [];
+        state.moves = 0;
+        state.hints = 0;
+        state.shuffles = 0;
+        state.elapsed = 0;
+        state.started = false;
+        state.finished = false;
+        clearHint();
+        buildBoard();
+        update();
+        setStatus("明るい牌から、同じ絵柄を2枚タップしてください。");
+        save();
+      }
+
+      function clearHint() {
+        if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
+        els.board.querySelectorAll(".tile.hint").forEach(function (el) { el.classList.remove("hint"); });
+      }
+
+      function shakeTile(id) {
+        var el = tileEl(id);
+        if (!el) return;
+        el.classList.remove("shake");
+        void el.offsetWidth;
+        el.classList.add("shake");
+        setTimeout(function () { el.classList.remove("shake"); }, 360);
+      }
+
+      function onTileTap(id) {
+        if (animating || overlayOpen || state.finished) return;
+        ensureAudio();
+        var tile = tileById(id);
+        if (!tile || tile.removed) return;
+        var alive = aliveTiles();
+        var info = computeFree(alive);
+        var tileInfo = info.get(id);
+        if (!tileInfo.free) {
+          shakeTile(id);
+          sounds.blocked();
+          setStatus(tileInfo.covered
+            ? "その牌の上に別の牌が重なっています。明るい牌から取ってください。"
+            : "左右がふさがっています。左か右が空いている牌だけ取れます。");
+          return;
+        }
+        if (state.selectedId === id) {
+          state.selectedId = null;
+          sounds.deselect();
+          update();
+          setStatus("選択を解除しました。明るい牌から選んでください。");
+          return;
+        }
+        var selected = state.selectedId !== null ? tileById(state.selectedId) : null;
+        if (selected && !selected.removed && selected.faceId === tile.faceId) {
+          removePair(selected.id, tile.id);
+          return;
+        }
+        state.selectedId = id;
+        state.started = true;
+        clearHint();
+        sounds.select();
+        update();
+        setStatus(FACES[tile.faceId].label + "を選択中。同じ牌をもう1枚タップしてください。");
+        save();
+      }
+
+      function removePair(aId, bId) {
+        animating = true;
+        state.selectedId = null;
+        clearHint();
+        sounds.match();
+        [aId, bId].forEach(function (id) {
+          var el = tileEl(id);
+          if (el) el.classList.add("removing");
+        });
+        setTimeout(function () {
+          tileById(aId).removed = true;
+          tileById(bId).removed = true;
+          state.undoStack.push([aId, bId]);
+          state.moves++;
+          animating = false;
+          var result = update();
+          save();
+          if (result.alive.length === 0) {
+            onClear();
+          } else if (result.pairs.length === 0) {
+            sounds.deadlock();
+            setStatus("取れる組がなくなりました。");
+            showDeadlock();
+          } else {
+            setStatus("取れました。残り" + result.alive.length + "枚です。");
+          }
+        }, 240);
+      }
+
+      function onClear() {
+        state.finished = true;
+        var isNewBest = false;
+        if (state.elapsed > 0 && (!best[state.diff] || state.elapsed < best[state.diff])) {
+          best[state.diff] = Math.floor(state.elapsed);
+          isNewBest = true;
+          saveBest();
+        }
+        update();
+        save();
+        setStatus("クリア！おめでとうございます。");
+        sounds.clear();
+        launchConfetti();
+        showModal({
+          title: "クリア！",
+          bodyHtml:
+            '<p class="modal-body">' + DIFFS[state.diff].label + "をすべて消しました。</p>" +
+            '<div class="clear-stats">' +
+              "<div><span class=\"label\">時間</span><span class=\"value\">" + formatTime(state.elapsed) + "</span></div>" +
+              "<div><span class=\"label\">ヒント</span><span class=\"value\">" + state.hints + "回</span></div>" +
+              "<div><span class=\"label\">シャッフル</span><span class=\"value\">" + state.shuffles + "回</span></div>" +
+            "</div>" +
+            (isNewBest ? '<span class="new-best">ベスト記録更新！</span>' : ""),
+          buttons: [
+            { label: "もう一度遊ぶ", primary: true, action: function () { newGame(state.diff); } },
+            { label: "盤面を見る", action: function () {} }
+          ]
+        });
+      }
+
+      function showDeadlock() {
+        showConfirm({
+          title: "手詰まりです",
+          bodyHtml: "取れる組がなくなりました。<br>シャッフルすると、解ける配置に並び替えます。",
+          buttons: [
+            { label: "シャッフルする", primary: true, action: function () { doShuffle(); } },
+            { label: "1手戻す", action: function () { doUndo(); } },
+            { label: "新しいゲーム", action: function () { newGame(state.diff); } }
+          ]
+        });
+      }
+
+      function doUndo() {
+        if (animating || state.undoStack.length === 0) return;
+        ensureAudio();
+        var pair = state.undoStack.pop();
+        pair.forEach(function (id) { tileById(id).removed = false; });
+        state.moves = Math.max(0, state.moves - 1);
+        state.selectedId = null;
+        state.finished = false;
+        clearHint();
+        sounds.undo();
+        update();
+        setStatus("1手戻しました。残り" + aliveTiles().length + "枚です。");
+        save();
+      }
+
+      function doShuffle() {
+        if (animating || state.finished) return;
+        ensureAudio();
+        var alive = aliveTiles();
+        if (alive.length === 0) return;
+        var counts = {};
+        alive.forEach(function (t) { counts[t.faceId] = (counts[t.faceId] || 0) + 1; });
+        var pool = [];
+        Object.keys(counts).forEach(function (faceId) {
+          for (var i = 0; i < counts[faceId] / 2; i++) pool.push(faceId);
+        });
+        var positions = alive.map(function (t) { return { id: t.id, gx: t.gx, gy: t.gy, z: t.z }; });
+        var faceMap = assignFaces(positions, pool, 1);
+        if (!faceMap) {
+          sounds.blocked();
+          setStatus("この形はシャッフルでも解けません。「元に戻す」を使ってください。");
+          return;
+        }
+        alive.forEach(function (t) { t.faceId = faceMap.get(t.id); });
+        state.selectedId = null;
+        state.undoStack = [];
+        state.shuffles++;
+        clearHint();
+        sounds.shuffle();
+        buildBoard();
+        update();
+        setStatus("シャッフルしました。解ける配置になっています。");
+        save();
+      }
+
+      function doHint() {
+        if (animating || overlayOpen || state.finished) return;
+        ensureAudio();
+        var alive = aliveTiles();
+        var info = computeFree(alive);
+        var pairs = availablePairs(alive, info);
+        if (pairs.length === 0) {
+          sounds.blocked();
+          setStatus("取れる組がありません。「元に戻す」か「シャッフル」を使ってください。");
+          [els.undoBtn, els.shuffleBtn].forEach(function (b) {
+            b.classList.remove("attention");
+            void b.offsetWidth;
+            b.classList.add("attention");
+            setTimeout(function () { b.classList.remove("attention"); }, 1900);
+          });
+          return;
+        }
+        // Prefer the pair that opens up the most new moves.
+        var bestPair = pairs[0], bestScore = -Infinity;
+        pairs.forEach(function (pair) {
+          var rest = alive.filter(function (t) { return t.id !== pair[0] && t.id !== pair[1]; });
+          var score;
+          if (rest.length === 0) {
+            score = 10000;
+          } else {
+            var restInfo = computeFree(rest);
+            var restFree = rest.filter(function (t) { return restInfo.get(t.id).free; }).length;
+            var restMoves = availablePairs(rest, restInfo).length;
+            score = restMoves * 10 + restFree + Math.random() * 2;
+          }
+          if (score > bestScore) { bestScore = score; bestPair = pair; }
+        });
+        state.hints++;
+        state.selectedId = null;
+        clearHint();
+        update();
+        bestPair.forEach(function (id) {
+          var el = tileEl(id);
+          if (el) el.classList.add("hint");
+        });
+        sounds.hint();
+        setStatus("光っている" + FACES[tileById(bestPair[0]).faceId].label + "の2枚が取れます。");
+        hintTimer = setTimeout(clearHint, 3000);
+        save();
+      }
+
+      function inProgress() {
+        return state.started && !state.finished && state.moves > 0 && aliveTiles().length > 0;
+      }
+
+      function confirmThen(title, body, confirmLabel, action) {
+        showConfirm({
+          title: title,
+          bodyHtml: body,
+          focusLast: true,
+          buttons: [
+            { label: confirmLabel, primary: true, action: action },
+            { label: "やめる", action: function () {} }
+          ]
+        });
+      }
+
+      /* Inline confirmation below the board: it sits in the normal page
+         flow between the board and the action buttons, so it never
+         covers any tile. While it is open, tile taps are blocked and
+         the timer pauses (overlayOpen), just like the old dialog. */
+      var confirmOpen = false;
+      function showConfirm(opts) {
+        els.confirmTitle.textContent = opts.title;
+        els.confirmBody.innerHTML = opts.bodyHtml || "";
+        els.confirmButtons.innerHTML = "";
+        opts.buttons.forEach(function (b) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = b.label;
+          if (b.primary) btn.className = "primary";
+          btn.addEventListener("click", function () {
+            closeConfirm();
+            if (b.action) b.action();
+          });
+          els.confirmButtons.appendChild(btn);
+        });
+        els.confirmPanel.hidden = false;
+        confirmOpen = true;
+        overlayOpen = true;
+        var reduceMotion = window.matchMedia &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        els.confirmPanel.scrollIntoView({
+          behavior: reduceMotion ? "auto" : "smooth",
+          block: "nearest"
+        });
+        var buttons = els.confirmButtons.querySelectorAll("button");
+        var target = opts.focusLast ? buttons[buttons.length - 1] : buttons[0];
+        if (target) target.focus({ preventScroll: true });
+      }
+      function closeConfirm() {
+        els.confirmPanel.hidden = true;
+        confirmOpen = false;
+        if (els.overlay.hidden) overlayOpen = false;
+      }
+      els.confirmClose.addEventListener("click", closeConfirm);
+
+      /* ================= modal ================= */
+      function showModal(opts) {
+        els.modalTitle.textContent = opts.title;
+        els.modalBody.innerHTML = opts.bodyHtml || "";
+        els.modalButtons.innerHTML = "";
+        opts.buttons.forEach(function (b) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = b.label;
+          if (b.primary) btn.className = "primary";
+          btn.addEventListener("click", function () {
+            closeModal();
+            if (b.action) b.action();
+          });
+          els.modalButtons.appendChild(btn);
+        });
+        els.overlay.hidden = false;
+        overlayOpen = true;
+        var first = els.modalButtons.querySelector("button");
+        if (first) first.focus();
+      }
+      function closeModal() {
+        els.overlay.hidden = true;
+        if (!confirmOpen) overlayOpen = false;
+      }
+      els.modalClose.addEventListener("click", closeModal);
+      els.overlay.addEventListener("click", function (e) {
+        if (e.target === els.overlay) closeModal();
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key !== "Escape") return;
+        if (confirmOpen) closeConfirm();
+        else if (overlayOpen) closeModal();
+      });
+
+      /* ================= confetti ================= */
+      function launchConfetti() {
+        if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        var colors = ["#e8c98a", "#d9a94e", "#c0392b", "#2e9e6b", "#fffaf0", "#4a90c4"];
+        els.confetti.innerHTML = "";
+        for (var i = 0; i < 90; i++) {
+          var piece = document.createElement("div");
+          piece.className = "confetti-piece";
+          var size = 6 + Math.random() * 6;
+          piece.style.left = (Math.random() * 100) + "%";
+          piece.style.width = size + "px";
+          piece.style.height = (size * 1.6) + "px";
+          piece.style.background = colors[i % colors.length];
+          piece.style.animationDuration = (2.6 + Math.random() * 1.8) + "s";
+          piece.style.animationDelay = (Math.random() * 0.7) + "s";
+          els.confetti.appendChild(piece);
+        }
+        setTimeout(function () { els.confetti.innerHTML = ""; }, 5600);
+      }
+
+      /* ================= events ================= */
+      els.board.addEventListener("click", function (e) {
+        var btn = e.target.closest(".tile");
+        if (btn) onTileTap(Number(btn.dataset.id));
+      });
+      els.board.addEventListener("keydown", function (e) {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        var btn = e.target.closest ? e.target.closest(".tile") : null;
+        if (btn) {
+          e.preventDefault();
+          onTileTap(Number(btn.dataset.id));
+        }
+      });
+      els.hintBtn.addEventListener("click", doHint);
+      els.undoBtn.addEventListener("click", doUndo);
+      els.shuffleBtn.addEventListener("click", function () {
+        if (animating || state.finished) return;
+        if (inProgress()) {
+          confirmThen("シャッフルしますか？",
+            "残りの牌を、解ける配置に並び替えます。<br>「元に戻す」の履歴は消えます。",
+            "シャッフルする", doShuffle);
+        } else {
+          doShuffle();
+        }
+      });
+      els.newBtn.addEventListener("click", function () {
+        if (animating) return;
+        if (inProgress()) {
+          confirmThen("新しいゲームを始めますか？",
+            "今の途中経過は消えます。",
+            "新しく始める", function () { newGame(state.diff); });
+        } else {
+          newGame(state.diff);
+        }
+      });
+      diffButtons.forEach(function (b) {
+        b.addEventListener("click", function () {
+          var diff = b.dataset.diff;
+          if (diff === state.diff || animating) return;
+          if (inProgress()) {
+            confirmThen(DIFFS[diff].label + "に変えますか？",
+              "今の途中経過は消えて、新しい配置で始まります。",
+              "変えて始める", function () { newGame(diff); });
+          } else {
+            newGame(diff);
+          }
+        });
+      });
+      els.soundBtn.addEventListener("click", function () {
+        state.sound = !state.sound;
+        if (state.sound) { ensureAudio(); sounds.select(); }
+        update();
+        save();
+      });
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden) save();
+      });
+      window.addEventListener("pagehide", save);
+
+      /* ================= timer ================= */
+      var lastTick = Date.now();
+      var saveCounter = 0;
+      setInterval(function () {
+        var now = Date.now();
+        var delta = (now - lastTick) / 1000;
+        lastTick = now;
+        if (state.started && !state.finished && !overlayOpen) {
+          state.elapsed += Math.min(delta, 2);
+          els.timer.textContent = formatTime(state.elapsed);
+          if (++saveCounter >= 20) { saveCounter = 0; save(); }
+        }
+      }, 250);
+
+      /* ================= init ================= */
+      loadBest();
+      if (loadSave()) {
+        buildBoard();
+        var result = update();
+        if (state.moves > 0) {
+          setStatus("続きから再開しました。残り" + result.alive.length + "枚です。");
+        }
+      } else {
+        newGame(state.diff);
+      }
+    </script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch(() => {});
+        });
+      }
+    </script>
+  </body>
+</html>

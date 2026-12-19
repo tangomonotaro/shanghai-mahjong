@@ -1,0 +1,25 @@
+{
+  "name": "上海 麻雀牌ゲーム",
+  "short_name": "上海",
+  "description": "麻雀牌を2枚ずつ消していく上海（麻雀ソリティア）",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0a3328",
+  "theme_color": "#0a3328",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
