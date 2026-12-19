@@ -194,10 +194,7 @@
       .suit-wind .honor { color: #22302a; }
       .dragon-chun .honor { color: var(--red); }
       .dragon-hatsu .honor { color: #1e7a3c; }
-      .dragon-haku .honor {
-        color: #1d5fa8; border: 2px solid #1d5fa8; border-radius: 4px;
-        padding: 0 0.08em; box-shadow: inset 0 0 0 2px #faf2dc, inset 0 0 0 3.5px #1d5fa8;
-      }
+      /* 白 (haku) is a blank white tile: no character, pattern, or corner mark. */
 
       /* ---------- actions ---------- */
       .actions { display: grid; grid-template-columns: 1fr 1.1fr 1.2fr 1.45fr; gap: 8px; margin-top: 12px; }
@@ -453,7 +450,7 @@
         ["東", "南", "西", "北"].forEach(function (k, i) {
           addFace("wind" + i, "wind", k, k, null, null, "suit-wind");
         });
-        addFace("dragon-haku", "dragon", "白", "白", null, null, "dragon-haku");
+        addFace("dragon-haku", "dragon", "白", "", null, null, "dragon-haku");
         addFace("dragon-hatsu", "dragon", "發", "發", null, null, "dragon-hatsu");
         addFace("dragon-chun", "dragon", "中", "中", null, null, "dragon-chun");
       })();
